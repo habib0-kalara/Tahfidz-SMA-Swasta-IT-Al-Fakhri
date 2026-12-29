@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tahfidz Al-Fakhri - Setoran VN Hafalan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-20">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight">Tahfidz SMA Swasta IT Al-Fakhri</h1>
+        <p class="text-xs sm:text-sm text-emerald-100">Portal Setoran VN Hafalan Al-Qur'an (Ziyyadah & Muraja'ah)</p>
+      </div>
+      <div class="flex bg-emerald-800/70 p-1 rounded-lg text-xs sm:text-sm font-medium self-start sm:self-auto">
+        <button onclick="switchTab('siswa')" id="tab-siswa" class="px-3 py-1.5 rounded-md bg-white text-emerald-800 shadow-sm transition">Siswa</button>
+        <button onclick="switchTab('ustadz')" id="tab-ustadz" class="px-3 py-1.5 rounded-md text-emerald-100 hover:text-white transition">Ustadz</button>
+        <button onclick="switchTab('ortu')" id="tab-ortu" class="px-3 py-1.5 rounded-md text-emerald-100 hover:text-white transition">Orang Tua</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6">
+
+    <!-- ================= TAB SISWA ================= -->
+    <section id="view-siswa" class="space-y-6">
+      <div class="bg-white rounded-xl border border-emerald-100 shadow-sm p-5 sm:p-6">
+        <h2 class="text-lg font-bold text-emerald-800 mb-1">Kirim Setoran VN Hafalan</h2>
+        <p class="text-sm text-slate-500 mb-5">Pilih nama kamu, rekam suara hafalan langsung dari sini, lalu klik kirim.</p>
+
+        <div class="grid sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Nama Siswa</label>
+            <select id="siswaSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Jenis Setoran</label>
+            <select id="jenisSetoran" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="Ziyyadah">Ziyyadah (Hafalan Baru)</option>
+              <option value="Muraja'ah">Muraja'ah (Mengulang)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <label class="block text-sm font-medium text-slate-700 mb-1">Target Surah & Ayat</label>
+          <input type="text" id="surahInput" value="QS. Al-Mulk: 1-10" placeholder="Contoh: QS. An-Naba: 1-20" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+
+        <!-- Area Rekam VN -->
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5 text-center space-y-3">
+          <p id="recordStatus" class="text-sm font-medium text-emerald-800">Siap merekam hafalan</p>
+          <div class="text-2xl font-mono font-bold text-emerald-700" id="recordTimer">00:00</div>
+          <div class="flex justify-center gap-3 flex-wrap">
+            <button id="btnStartRecord" onclick="startRecording()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition">
+              Mulai Rekam VN
+            </button>
+            <button id="btnStopRecord" onclick="stopRecording()" disabled class="bg-red-600 hover:bg-red-700 disabled:bg-slate-300 text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition">
+              Stop Rekam
+            </button>
+          </div>
+
+          <!-- Preview Audio -->
+          <div id="audioPreviewBox" class="hidden pt-3">
+            <audio id="audioPreview" controls class="mx-auto w-full max-w-md"></audio>
+          </div>
+        </div>
+
+        <button onclick="kirimSetoran()" class="mt-5 w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-lg shadow-sm transition">
+          Kirim Setoran Hafalan
+        </button>
+        <p id="notifSiswa" class="text-center text-sm font-medium mt-3 hidden"></p>
+      </div>
+    </section>
+
+    <!-- ================= TAB USTADZ ================= -->
+    <section id="view-ustadz" class="hidden space-y-6">
+      <!-- Ringkasan Statistik -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 text-center shadow-sm">
+          <p class="text-xs text-slate-500">Total Siswa</p>
+          <p id="statTotal" class="text-2xl font-bold text-slate-800">0</p>
+        </div>
+        <div class="bg-emerald-50 rounded-xl border border-emerald-200 p-4 text-center shadow-sm">
+          <p class="text-xs text-emerald-700">Sudah Setor</p>
+          <p id="statSudah" class="text-2xl font-bold text-emerald-700">0</p>
+        </div>
+        <div class="bg-red-50 rounded-xl border border-red-200 p-4 text-center shadow-sm">
+          <p class="text-xs text-red-700">Belum Setor</p>
+          <p id="statBelum" class="text-2xl font-bold text-red-700">0</p>
+        </div>
+      </div>
+
+      <!-- Tabel Daftar Setoran -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="font-bold text-slate-800">Rekap Setoran Siswa</h2>
+          <button onclick="tambahSiswaPrompt()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg font-medium transition">+ Tambah Siswa</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Nama Siswa</th>
+                <th class="px-4 py-3 font-semibold">Status</th>
+                <th class="px-4 py-3 font-semibold">Rekaman VN</th>
+                <th class="px-4 py-3 font-semibold">Nilai & Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="tabelUstadz" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB ORANG TUA ================= -->
+    <section id="view-ortu" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-emerald-100 shadow-sm p-5 sm:p-6">
+        <h2 class="text-lg font-bold text-emerald-800 mb-1">Cek Progres Hafalan Anak</h2>
+        <p class="text-sm text-slate-500 mb-4">Pilih nama putra/putri Anda untuk melihat status setoran hari ini.</p>
+
+        <select id="ortuSelect" onchange="renderOrtu()" class="w-full sm:w-80 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none mb-5"></select>
+
+        <div id="hasilOrtu" class="border border-slate-200 rounded-xl p-5 bg-slate-50"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-4xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
+    Prototipe Lokal — Tahfidz SMA Swasta IT Al-Fakhri (Data tersimpan sementara di browser ini sebelum disambungkan ke Supabase).
+  </footer>
+
+  <script>
+    // Data awal contoh siswa (bisa ditambah dari tombol "+ Tambah Siswa")
+    const defaultSiswa = [
+      { id: 1, nama: "Ahmad Fauzan", status: "Belum", jenis: "-", surah: "-", waktu: "-", nilai: "", catatan: "", audioUrl: "" },
+      { id: 2, nama: "Siti Aisyah", status: "Belum", jenis: "-", surah: "-", waktu: "-", nilai: "", catatan: "", audioUrl: "" },
+      { id: 3, nama: "Muhammad Rizki", status: "Belum", jenis: "-", surah: "-", waktu: "-", nilai: "", catatan: "", audioUrl: "" },
+      { id: 4, nama: "Nayla Putri", status: "Belum", jenis: "-", surah: "-", waktu: "-", nilai: "", catatan: "", audioUrl: "" }
+    ];
+
+    let dataSiswa = JSON.parse(localStorage.getItem("tahfidz_alfakhri_data")) || defaultSiswa;
+    let mediaRecorder;
+    let audioChunks = [];
+    let recordedAudioDataUrl = "";
+    let timerInterval;
+    let seconds = 0;
+
+    function saveData() {
+      localStorage.setItem("tahfidz_alfakhri_data", JSON.stringify(dataSiswa));
+    }
+
+    function switchTab(tab) {
+      ["siswa", "ustadz", "ortu"].forEach(t => {
+        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("tab-" + t);
+        if (t === tab) {
+          btn.className = "px-3 py-1.5 rounded-md bg-white text-emerald-800 shadow-sm transition";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-md text-emerald-100 hover:text-white transition";
+        }
+      });
+      if (tab === "ustadz") renderUstadz();
+      if (tab === "ortu") renderOrtu();
+    }
+
+    function populateDropdowns() {
+      const sSelect = document.getElementById("siswaSelect");
+      const oSelect = document.getElementById("ortuSelect");
+      const options = dataSiswa.map(s => `<option value="${s.id}">${s.nama}</option>`).join("");
+      sSelect.innerHTML = options;
+      oSelect.innerHTML = options;
+    }
+
+    // Rekam Audio (VN)
+    async function startRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        recordedAudioDataUrl = "";
+
+        mediaRecorder.ondataavailable = e => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            recordedAudioDataUrl = reader.result;
+            const preview = document.getElementById("audioPreview");
+            preview.src = recordedAudioDataUrl;
+            document.getElementById("audioPreviewBox").classList.remove("hidden");
+          };
+          reader.readAsDataURL(blob);
+          stream.getTracks().forEach(t => t.stop());
+        };
+
+        mediaRecorder.start();
+        document.getElementById("btnStartRecord").disabled = true;
+        document.getElementById("btnStopRecord").disabled = false;
+        document.getElementById("recordStatus").textContent = "Sedang merekam... Silakan mulai membaca";
+        seconds = 0;
+        document.getElementById("recordTimer").textContent = "00:00";
+        timerInterval = setInterval(() => {
+          seconds++;
+          const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+          const s = String(seconds % 60).padStart(2, "0");
+          document.getElementById("recordTimer").textContent = `${m}:${s}`;
+        }, 1000);
+      } catch (err) {
+        alert("Tidak dapat mengakses mikrofon. Pastikan izin mikrofon di browser diizinkan.");
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+        clearInterval(timerInterval);
+        document.getElementById("btnStartRecord").disabled = false;
+        document.getElementById("btnStopRecord").disabled = true;
+        document.getElementById("recordStatus").textContent = "Rekaman selesai. Putar untuk cek sebelum kirim.";
+      }
+    }
+
+    function kirimSetoran() {
+      const id = Number(document.getElementById("siswaSelect").value);
+      const jenis = document.getElementById("jenisSetoran").value;
+      const surah = document.getElementById("surahInput").value.trim() || "Tidak disebutkan";
+      const notif = document.getElementById("notifSiswa");
+
+      if (!recordedAudioDataUrl) {
+        notif.textContent = "Silakan rekam VN terlebih dahulu sebelum mengirim!";
+        notif.className = "text-center text-sm font-medium mt-3 text-red-600";
+        notif.classList.remove("hidden");
+        return;
+      }
+
+      const siswa = dataSiswa.find(s => s.id === id);
+      if (siswa) {
+        siswa.status = "Sudah";
+        siswa.jenis = jenis;
+        siswa.surah = surah;
+        siswa.waktu = new Date().toLocaleString("id-ID");
+        siswa.audioUrl = recordedAudioDataUrl;
+        saveData();
+
+        notif.textContent = `Alhamdulillah, setoran atas nama ${siswa.nama} berhasil dikirim!`;
+        notif.className = "text-center text-sm font-medium mt-3 text-emerald-700";
+        notif.classList.remove("hidden");
+        recordedAudioDataUrl = "";
+        document.getElementById("audioPreviewBox").classList.add("hidden");
+        document.getElementById("recordStatus").textContent = "Siap merekam hafalan";
+        document.getElementById("recordTimer").textContent = "00:00";
+      }
+    }
+
+    function renderUstadz() {
+      const total = dataSiswa.length;
+      const sudah = dataSiswa.filter(s => s.status === "Sudah").length;
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statSudah").textContent = sudah;
+      document.getElementById("statBelum").textContent = total - sudah;
+
+      const tbody = document.getElementById("tabelUstadz");
+      tbody.innerHTML = dataSiswa.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-medium text-slate-800">
+            ${s.nama}
+            <div class="text-xs text-slate-400 font-normal">${s.status === "Sudah" ? `${s.jenis} • ${s.surah}` : "Belum ada kiriman"}</div>
+          </td>
+          <td class="px-4 py-3">
+            ${s.status === "Sudah"
+              ? `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Sudah</span>`
+              : `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">Belum</span>`}
+          </td>
+          <td class="px-4 py-3">
+            ${s.audioUrl ? `<audio controls src="${s.audioUrl}" class="h-8 w-44"></audio>` : `<span class="text-xs text-slate-400">-</span>`}
+          </td>
+          <td class="px-4 py-3">
+            ${s.status === "Sudah" ? `
+              <div class="flex flex-col gap-1">
+                <input type="text" placeholder="Nilai (mis: 95 / Mumtaz)" value="${s.nilai}" onchange="updateNilai(${s.id}, 'nilai', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 w-36" />
+                <input type="text" placeholder="Catatan Ustadz..." value="${s.catatan}" onchange="updateNilai(${s.id}, 'catatan', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 w-36" />
+              </div>
+            ` : `<span class="text-xs text-slate-400">-</span>`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function updateNilai(id, field, value) {
+      const siswa = dataSiswa.find(s => s.id === id);
+      if (siswa) {
+        siswa[field] = value;
+        saveData();
+      }
+    }
+
+    function tambahSiswaPrompt() {
+      const nama = prompt("Masukkan nama siswa baru:");
+      if (nama && nama.trim() !== "") {
+        dataSiswa.push({
+          id: Date.now(),
+          nama: nama.trim(),
+          status: "Belum",
+          jenis: "-",
+          surah: "-",
+          waktu: "-",
+          nilai: "",
+          catatan: "",
+          audioUrl: ""
+        });
+        saveData();
+        populateDropdowns();
+        renderUstadz();
+      }
+    }
+
+    function renderOrtu() {
+      const id = Number(document.getElementById("ortuSelect").value);
+      const s = dataSiswa.find(item => item.id === id);
+      const box = document.getElementById("hasilOrtu");
+      if (!s) return;
+
+      if (s.status === "Sudah") {
+        box.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-slate-800">${s.nama}</h3>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Sudah Setor Hafalan</span>
+          </div>
+          <div class="space-y-1.5 text-sm text-slate-600">
+            <p><strong>Jenis / Target:</strong> ${s.jenis} — ${s.surah}</p>
+            <p><strong>Waktu Setor:</strong> ${s.waktu}</p>
+            <p><strong>Nilai Ustadz:</strong> ${s.nilai || "Menunggu penilaian"}</p>
+            <p><strong>Catatan Ustadz:</strong> ${s.catatan || "Belum ada catatan"}</p>
+          </div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-bold text-slate-800">${s.nama}</h3>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Belum Setor</span>
+          </div>
+          <p class="text-sm text-slate-500">Ananda belum mengirimkan rekaman VN hafalan untuk tugas saat ini.</p>
+        `;
+      }
+    }
+
+    // Inisialisasi
+    populateDropdowns();
+    renderUstadz();
+    renderOrtu();
+  </script>
+</body>
+</html>
